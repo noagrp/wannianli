@@ -42,6 +42,25 @@
             #music-btn { right: 12px; top: 12px; }
             .box { padding: 13px; }
         }
+    
+        .wide {grid-column:1/-1}
+        .tools {display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+        button {font:inherit;color:var(--text-gold);background:#161616;border:1px solid #66552b;border-radius:6px;padding:8px;cursor:pointer}
+        button:hover,button:focus-visible {border-color:var(--text-gold)}
+        button[aria-pressed="true"] {outline:2px solid var(--text-gold);outline-offset:-2px;background:#30291a}
+        .hours {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}
+        .hours button,.month-grid button {min-width:0;display:grid;gap:3px;text-align:center;padding:8px 2px}
+        .hours small,.month-grid small {font-size:.72rem;color:#aaa}
+        .good {color:#83d6a0}.bad {color:#ff9292}
+        .hour-detail {margin-top:12px;line-height:1.8;white-space:pre-line;color:#eee}
+        .month-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin-top:10px}
+        .month-grid small {overflow-wrap:anywhere}
+        .month-grid .today {border-color:#d4af37}
+        .month-nav {display:flex;align-items:center;justify-content:space-between;gap:8px}
+        details summary {cursor:pointer;color:var(--text-gold);font-weight:bold}
+        .pillars {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+        .pillars div {border:1px solid #66552b;padding:8px;white-space:pre-line;line-height:1.7;color:#eee}
+        @media(max-width:520px){.hours{grid-template-columns:repeat(4,minmax(0,1fr))}.pillars{grid-template-columns:repeat(2,minmax(0,1fr))}.month-grid{gap:2px}.month-grid button{font-size:.9rem}}
     </style>
 </head>
 <body>
@@ -50,7 +69,7 @@
 <div class="dashboard">
     <div class="header">
         <h2 id="main-title" style="color:var(--text-gold)">载入中...</h2>
-        <input type="datetime-local" id="timePicker">
+        <div class="tools"><input type="datetime-local" id="timePicker" aria-label="日期与时间"><button type="button" id="today-btn">返回今日</button></div>
         <div id="music-btn" onclick="toggleMusic()" title="播放音乐" aria-label="播放音乐">♪</div>
         <audio id="audio" loop><source src="./furelise.mp3" type="audio/mpeg"></audio>
         <a class="back-link" href="https://noagrp.github.io/zhong/">返回 中</a>
@@ -59,6 +78,7 @@
     <div class="box"><span class="label">农历</span><span class="val" id="lunar-date"></span><span class="desc">传统阴阳合历日期</span></div>
     <div class="box"><span class="label">宜</span><span class="val" id="yi"></span><span class="desc">今日适宜进行的活动</span></div>
     <div class="box"><span class="label">忌</span><span class="val" id="ji"></span><span class="desc">今日应当避免的事项</span></div>
+    <section class="box wide"><span class="label">十二时辰吉凶</span><span class="desc">点击时辰查看详情；早子与晚子分别计算，以所选公历日为准。</span><div class="hours" id="hours"></div><div class="hour-detail" id="hour-detail" aria-live="polite"></div></section>
     <div class="box"><span class="label">八字</span><span class="val" id="bazi"></span><span class="desc">年柱 · 月柱 · 日柱 · 时柱</span></div>
     <div class="box"><span class="label">冲煞</span><span class="val" id="chong"></span><span class="desc">今日属相相冲与方位禁忌</span></div>
     <div class="box"><span class="label">吉神宜趋</span><span class="val" id="jishen"></span><span class="desc">今日传统黄历所列吉神</span></div>
@@ -67,17 +87,19 @@
     <div class="box"><span class="label">值日天神</span><span class="val" id="tianshen"></span><span class="desc">十二天神 · 黄道 / 黑道 · 吉凶</span></div>
     <div class="box"><span class="label">彭祖百忌</span><span class="val" id="pengzu"></span><span class="desc">按当日日干与地支所列传统禁忌</span></div>
     <div class="box"><span class="label">节气/星宿</span><span class="val" id="astro"></span><span class="desc">当前节气进程与二十八星宿</span></div>
-    <div class="box"><span class="label">十二值星</span><span class="val" id="zhixing"></span><span class="desc">每日运势吉凶星值</span></div>
+    <div class="box"><span class="label">十二建除</span><span class="val" id="zhixing"></span><span class="desc">每日建除十二值日</span></div>
     <div class="box"><span class="label">纳音/胎神</span><span class="val" id="na-yin"></span><span class="desc">五行属性与胎神所在方位</span></div>
+
+    <div class="box"><span class="label">生肖 / 节日</span><span class="val" id="festivals"></span></div>
+    <div class="box"><span class="label">月相 / 七十二候</span><span class="val" id="season"></span></div>
+    <div class="box"><span class="label">每日九星 / 六曜</span><span class="val" id="nine"></span></div>
+    <section class="box wide"><div class="month-nav"><button id="prev-month" type="button" aria-label="上个月">‹</button><strong id="month-title"></strong><button id="next-month" type="button" aria-label="下个月">›</button></div><div class="month-grid" id="month-grid"></div></section>
+    <details class="box wide"><summary>干支命理 · 五行、旬空、藏干、十神</summary><div class="pillars" id="pillars"></div></details>
+    <div class="box wide"><span class="desc">黄历吉凶、宜忌及命理为传统民俗资料，仅供参考。日期与时辰使用设备本地时间。</span></div>
 </div>
 <footer class="footer"><a href="https://noagrp.github.io/home/">noagrp home</a><span>·</span><a href="https://noagrp.github.io/zhong/">中</a></footer>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.7.7/lunar.js" onerror="this.onerror=null;this.src='./vendor/lunar.js';"></script>
-<script>
-    if (typeof Solar === 'undefined') {
-        document.write('<script src="./vendor/lunar.js"><\/script>');
-    }
-</script>
+<script src="./vendor/lunar.js"></script>
 <script>
     const canvas = document.getElementById('particleCanvas');
     const ctx = canvas.getContext('2d');
@@ -159,13 +181,26 @@
 
     const picker = document.getElementById('timePicker');
     let autoMode = true;
+    let calendarMonth = null;
+    let renderedMonthKey = '';
+    let renderedHoursKey = '';
     function toLocalPickerValue(date) {
         const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
         return local.toISOString().slice(0, 16);
     }
     function syncPickerToNow() { picker.value = toLocalPickerValue(new Date()); }
     syncPickerToNow();
-    picker.addEventListener('change', () => { autoMode = false; calculate(); });
+    picker.addEventListener('change', () => { autoMode = false; calendarMonth = null; calculate(); });
+    document.getElementById('today-btn').addEventListener('click', () => { autoMode = true; calendarMonth = null; syncPickerToNow(); calculate(); });
+    for (const [id, offset] of [['prev-month', -1], ['next-month', 1]]) {
+        document.getElementById(id).addEventListener('click', () => {
+            const selected = new Date(picker.value);
+            if (Number.isNaN(selected.getTime())) return;
+            const base = calendarMonth || new Date(selected.getFullYear(), selected.getMonth(), 1);
+            calendarMonth = new Date(base.getFullYear(), base.getMonth() + offset, 1);
+            calculate();
+        });
+    }
 
     function getShichen(hour) {
         const names = ['子时', '丑时', '寅时', '卯时', '辰时', '巳时', '午时', '未时', '申时', '酉时', '戌时', '亥时'];
@@ -174,9 +209,12 @@
 
     function setCalendarError(message) {
         document.getElementById('main-title').innerText = message;
-        ['gregorian', 'lunar-date', 'yi', 'ji', 'bazi', 'chong', 'jishen', 'xiongsha', 'gods', 'tianshen', 'pengzu', 'astro', 'zhixing', 'na-yin'].forEach(id => {
+        ['gregorian', 'lunar-date', 'yi', 'ji', 'bazi', 'chong', 'jishen', 'xiongsha', 'gods', 'tianshen', 'pengzu', 'astro', 'zhixing', 'na-yin', 'festivals', 'season', 'nine', 'hour-detail', 'pillars', 'month-title'].forEach(id => {
             document.getElementById(id).innerText = '加载失败';
         });
+        document.getElementById('hours').replaceChildren();
+        document.getElementById('month-grid').replaceChildren();
+        renderedMonthKey = ''; renderedHoursKey = '';
     }
 
     function formatJieQi(lunar) {
@@ -229,7 +267,7 @@
             const xi = lunar.getDayPositionXiDesc ? lunar.getDayPositionXiDesc() : lunar.getDayPositionXi();
             const cai = lunar.getDayPositionCaiDesc ? lunar.getDayPositionCaiDesc() : lunar.getDayPositionCai();
             const fu = lunar.getDayPositionFuDesc ? lunar.getDayPositionFuDesc() : lunar.getDayPositionFu();
-            document.getElementById('gods').innerText = `喜:${xi} 财:${cai} 福:${fu}`;
+            document.getElementById('gods').innerText = `喜:${xi} 财:${cai} 福:${fu} · 阳贵:${lunar.getDayPositionYangGuiDesc()} 阴贵:${lunar.getDayPositionYinGuiDesc()} · 太岁:${lunar.getDayPositionTaiSuiDesc()}`;
             const tianShen = lunar.getDayTianShen ? lunar.getDayTianShen() : '';
             const tianShenType = lunar.getDayTianShenType ? lunar.getDayTianShenType() : '';
             const tianShenLuck = lunar.getDayTianShenLuck ? lunar.getDayTianShenLuck() : '';
@@ -242,6 +280,100 @@
             document.getElementById('astro').innerText = formatJieQi(lunar);
             document.getElementById('zhixing').innerText = lunar.getZhiXing();
             document.getElementById('na-yin').innerText = `${eightChar.getYearNaYin()} ${eightChar.getMonthNaYin()} ${eightChar.getDayNaYin()} ${eightChar.getTimeNaYin()} / ${lunar.getDayPositionTai()}`;
+
+            const festivals = [...new Set([...solar.getFestivals(), ...lunar.getFestivals(), ...lunar.getOtherFestivals(), ...solar.getOtherFestivals()])];
+            document.getElementById('festivals').innerText = lunar.getYearShengXiao() + '年 · 日生肖：' + lunar.getDayShengXiao() + (festivals.length ? ' · ' + festivals.join('、') : '');
+            const seasonal = [lunar.getFu(), lunar.getShuJiu()].filter(Boolean).map(x => x.toFullString());
+            document.getElementById('season').innerText = [lunar.getYueXiang(), lunar.getHou(), lunar.getWuHou(), ...seasonal].join(' · ');
+            document.getElementById('nine').innerText = lunar.getDayNineStar().toString() + ' · ' + lunar.getLiuYao();
+
+            const selectedKey = solar.toYmd();
+            const times = lunar.getTimes();
+            const activeIndex = hour === 0 ? 0 : Math.floor((hour + 1) / 2);
+            const hourGrid = document.getElementById('hours');
+            if (renderedHoursKey !== selectedKey) {
+                hourGrid.replaceChildren();
+                times.forEach((time, i) => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    const title = document.createElement('strong');
+                    title.textContent = i === 0 ? '早子时' : i === 12 ? '晚子时' : time.getZhi() + '时';
+                    const range = document.createElement('small');
+                    range.textContent = time.getMinHm() + '–' + time.getMaxHm();
+                    const luck = document.createElement('span');
+                    luck.textContent = time.getTianShenLuck();
+                    luck.className = luck.textContent === '吉' ? 'good' : 'bad';
+                    button.append(title, range, luck);
+                    button.addEventListener('click', () => {
+                        const selected = new Date(picker.value);
+                        selected.setHours(Number(time.getMinHm().slice(0,2)),0,0,0);
+                        autoMode = false;
+                        picker.value = toLocalPickerValue(selected);
+                        calculate();
+                    });
+                    hourGrid.append(button);
+                });
+                renderedHoursKey = selectedKey;
+            }
+            Array.from(hourGrid.children).forEach((button,i) => button.setAttribute('aria-pressed', String(i === activeIndex)));
+            const time = times[activeIndex];
+            document.getElementById('hour-detail').innerText = [
+                time.getGanZhi() + ' · ' + time.getTianShen() + ' · ' + time.getTianShenType() + ' · ' + time.getTianShenLuck(),
+                '宜：' + lunar.getTimeYi().join('、'),
+                '忌：' + lunar.getTimeJi().join('、'),
+                '冲：' + lunar.getTimeChongDesc() + ' · 煞：' + lunar.getTimeSha(),
+                '喜神：' + lunar.getTimePositionXiDesc() + ' · 财神：' + lunar.getTimePositionCaiDesc() + ' · 福神：' + lunar.getTimePositionFuDesc(),
+                '阳贵：' + lunar.getTimePositionYangGuiDesc() + ' · 阴贵：' + lunar.getTimePositionYinGuiDesc() + ' · 九星：' + lunar.getTimeNineStar().toString()
+            ].join('\n');
+
+            const month = calendarMonth || new Date(inputDate.getFullYear(),inputDate.getMonth(),1);
+            const now = new Date();
+            const monthKey = [month.getFullYear(),month.getMonth(),selectedKey,now.toDateString()].join('/');
+            if (renderedMonthKey !== monthKey) {
+                const grid = document.getElementById('month-grid');
+                grid.replaceChildren();
+                document.getElementById('month-title').textContent = month.getFullYear() + '年 ' + (month.getMonth()+1) + '月';
+                for (const day of ['日','一','二','三','四','五','六']) {
+                    const heading = document.createElement('small'); heading.textContent = day; grid.append(heading);
+                }
+                for(let i=0;i<month.getDay();i++) grid.append(document.createElement('span'));
+                const count = new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
+                for(let d=1;d<=count;d++) {
+                    const date = new Date(month.getFullYear(),month.getMonth(),d);
+                    const daySolar = Solar.fromDate(date);
+                    const dayLunar = daySolar.getLunar();
+                    const button = document.createElement('button'); button.type='button';
+                    const number = document.createElement('strong'); number.textContent=d;
+                    const note = document.createElement('small');
+                    note.textContent = dayLunar.getJieQi() || dayLunar.getFestivals()[0] || daySolar.getFestivals()[0] || (dayLunar.getDay()===1 ? dayLunar.getMonthInChinese()+'月' : dayLunar.getDayInChinese());
+                    button.append(number,note);
+                    button.setAttribute('aria-pressed',String(daySolar.toYmd()===selectedKey));
+                    if(date.toDateString()===now.toDateString()) button.classList.add('today');
+                    button.addEventListener('click', () => {
+                        const current = new Date(picker.value);
+                        date.setHours(current.getHours(),current.getMinutes(),0,0);
+                        autoMode=false; calendarMonth=null; picker.value=toLocalPickerValue(date); calculate();
+                    });
+                    grid.append(button);
+                }
+                renderedMonthKey=monthKey;
+            }
+            const pillars = document.getElementById('pillars');
+            pillars.replaceChildren();
+            for(const [part,label] of [['Year','年柱'],['Month','月柱'],['Day','日柱'],['Time','时柱']]){
+                const item=document.createElement('div');
+                const hidden=eightChar['get'+part+'HideGan']();
+                const gods=eightChar['get'+part+'ShiShenZhi']();
+                item.textContent=[
+                    label+'：'+eightChar['get'+part](),
+                    '五行：'+eightChar['get'+part+'WuXing'](),
+                    '纳音：'+eightChar['get'+part+'NaYin'](),
+                    '旬：'+eightChar['get'+part+'Xun']()+' · 空：'+eightChar['get'+part+'XunKong'](),
+                    '天干十神：'+eightChar['get'+part+'ShiShenGan'](),
+                    '藏干：'+hidden.map((g,i)=>g+'（'+gods[i]+'）').join('、')
+                ].join('\n');
+                pillars.append(item);
+            }
         } catch (e) {
             console.error(e);
             setCalendarError('万年历计算失败');
